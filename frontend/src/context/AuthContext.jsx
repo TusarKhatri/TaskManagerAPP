@@ -1,48 +1,39 @@
-import React, {createContext ,useContext, useState, useEffect, useMemo} from 'react';
-import { clearAuth , getAuth, setAuth } from '../utils/storage';
+import React, { createContext, useContext, useMemo, useState } from "react";
+import { clearAuth, getAuth, setAuth } from "../utils/storage.js";
 
 const AuthContext = createContext(null);
+//provider -> component
 
-export const AuthProvider = ({children }) => {
-const existing = getAuth();
+export const AuthProvider = ({ children }) => {
+  const existing = getAuth();
 
-const [token,setToken] = useState(existing?.token || null);
+  const [token, setToken] = useState(existing?.token || null);
+  const [user, setUser] = useState(existing?.user || null);
 
-const [user,setUser] = useState(existing?.user || null);
+  const isAuthenticated = Boolean(token);
 
-const isAuthenticated = Boolean(token);
-const login = ({token:t ,user:u }) => {
+  const login = ({ token: t, user: u }) => {
     setToken(t);
     setUser(u);
-    setAuth({token:t , user:u});
+    setAuth({ token: t, user: u });
+  };
 
-};
-
-const logout = () =>{
+  const logout = () => {
     setToken(null);
     setUser(null);
     clearAuth();
+  };
+
+  const value = useMemo(
+    () => ({ token, user, isAuthenticated, login, logout }),
+    [token, user, isAuthenticated],
+  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-const value = useMemo(() => ({
-    token,
-    user,
-    isAuthenticated,
-    login,
-    logout,
-
-}),[token, user, isAuthenticated]);
-
-return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-
-};
 export const useAuth = () => {
-    const ctx = useContext(AuthContext);
-    if(!ctx) {
-        throw new Error("useAuth must be used within an AuthProvider");
-
-    }
-    return ctx;
-
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must have AuthProvider");
+  return ctx;
 };
 //token,user,isAuthentication,login,logout = useAuth();
